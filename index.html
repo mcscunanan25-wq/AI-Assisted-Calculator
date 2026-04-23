@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Volume Calculator</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        h3 {
+            margin-top: 20px;
+            color: #555;
+        }
+
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 10px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .result-box {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>🤖 AI-Assisted Volume Calculator</h2>
+
+    <div class="row">
+        <label>dx:</label>
+        <input type="number" id="dx" step="any" placeholder="Enter distance">
+    </div>
+
+    <h3>Add Slice</h3>
+    <div class="row">
+        <select id="shape">
+            <option>Circle</option>
+            <option>Rectangle</option>
+        </select>
+
+        <input type="number" id="val1" placeholder="Value 1">
+        <input type="number" id="val2" placeholder="Value 2">
+
+        <button onclick="addRow()">Add</button>
+    </div>
+
+    <h3>Data Table</h3>
+    <table id="table">
+        <tr>
+            <th>Shape</th>
+            <th>Value 1</th>
+            <th>Value 2</th>
+        </tr>
+    </table>
+
+    <br>
+
+    <button onclick="loadSample()">Load Sample</button>
+    <button onclick="calculate()">Calculate</button>
+
+    <h3>Result</h3>
+    <div class="result-box" id="result">
+        No result yet.
+    </div>
+
+</div>
+
+<script>
+
+function computeArea(shape, v1, v2) {
+    if (shape === "Circle") {
+        return Math.PI * v1 * v1;
+    } else if (shape === "Rectangle") {
+        return v1 * v2;
+    }
+    return 0;
+}
+
+function trapezoidal(areas, dx) {
+    let sum = 0;
+    for (let i = 0; i < areas.length - 1; i++) {
+        sum += (areas[i] + areas[i + 1]) / 2 * dx;
+    }
+    return sum;
+}
+
+function simpson(areas, dx) {
+    let n = areas.length - 1;
+    if (n % 2 !== 0) return -1;
+
+    let sum = areas[0] + areas[n];
+
+    for (let i = 1; i < n; i++) {
+        if (i % 2 === 0) sum += 2 * areas[i];
+        else sum += 4 * areas[i];
+    }
+
+    return (dx / 3) * sum;
+}
+
+function addRow() {
+    let table = document.getElementById("table");
+    let row = table.insertRow();
+
+    let shape = document.getElementById("shape").value;
+    let v1 = document.getElementById("val1").value;
+    let v2 = document.getElementById("val2").value;
+
+    row.insertCell(0).innerText = shape;
+    row.insertCell(1).innerText = v1;
+    row.insertCell(2).innerText = v2;
+}
+
+function loadSample() {
+    let table = document.getElementById("table");
+
+    table.innerHTML = `
+    <tr>
+        <th>Shape</th><th>Value 1</th><th>Value 2</th>
+    </tr>
+    <tr><td>Circle</td><td>2</td><td>0</td></tr>
+    <tr><td>Rectangle</td><td>3</td><td>4</td></tr>
+    <tr><td>Circle</td><td>5</td><td>0</td></tr>
+    <tr><td>Rectangle</td><td>6</td><td>2</td></tr>
+    <tr><td>Circle</td><td>4</td><td>0</td></tr>
+    `;
+}
+
+function calculate() {
+    let dx = parseFloat(document.getElementById("dx").value);
+    let rows = document.getElementById("table").rows;
+
+    let areas = [];
+
+    for (let i = 1; i < rows.length; i++) {
+        let shape = rows[i].cells[0].innerText;
+        let v1 = parseFloat(rows[i].cells[1].innerText);
+        let v2 = parseFloat(rows[i].cells[2].innerText);
+
+        areas.push(computeArea(shape, v1, v2));
+    }
+
+    let trap = trapezoidal(areas, dx);
+    let simp = simpson(areas, dx);
+
+    let method, volume;
+
+    if (simp !== -1) {
+        method = "Simpson's Rule";
+        volume = simp;
+    } else {
+        method = "Trapezoidal Rule";
+        volume = trap;
+    }
+
+    let error = Math.abs(trap - (simp === -1 ? trap : simp));
+
+    document.getElementById("result").innerHTML =
+        "Method: " + method + "<br>" +
+        "Volume: " + volume.toFixed(2) + "<br>" +
+        "Error Estimate: " + error.toFixed(2);
+}
+
+</script>
+
+</body>
+</html>
